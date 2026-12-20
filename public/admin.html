@@ -146,6 +146,14 @@ textarea{min-height:96px;resize:vertical}
 .edit textarea{min-height:72px}
 @media(max-width:560px){.edit{grid-template-columns:minmax(0,1fr)}}
 </style>
+<section class="wrap list" id="seedSec">
+  <div class="top"><h2>Load your ads</h2></div>
+  <p style="color:var(--mute);margin:0 0 12px">Drop all five <b>everycreativ-seed-part</b> zip files here (or click to choose them), then press <b>Load ads</b>. Keep this tab open until it says Done. If it stops, press Load ads again: ads already added are skipped.</p>
+  <label id="seedDrop" style="display:block;border:1.5px dashed var(--line,#444);border-radius:12px;padding:28px;text-align:center;cursor:pointer">
+    <input id="seedFiles" type="file" multiple accept=".zip,.json,.jpg,.jpeg,.png" hidden>
+    <span id="seedInfo">Drop the seed zip files here</span></label>
+  <div style="display:flex;gap:12px;align-items:center;margin-top:12px"><button class="btn" id="seedGo" type="button" disabled>Load ads</button><span id="seedMsg" style="color:var(--mute)"></span></div>
+</section>
 <section class="wrap list">
   <div class="top"><h2 id="listTitle">Library</h2><div><label for="filter">Search</label><input id="filter" type="search" placeholder="Company, text or Library ID"></div></div>
   <div class="rows" id="rows"></div>
@@ -177,6 +185,59 @@ async function api(path,opts={}){
  return j;
 }
 function signOut(){token='';try{sessionStorage.removeItem('ec-admin')}catch(e){}$('app').hidden=true;$('login').hidden=false;$('signout').hidden=true}
+
+/* ---------- load ads from the seed zip files ---------- */
+const SEED=new Map(); // file name -> Blob
+async function unzip(file){
+ const buf=await file.arrayBuffer(),v=new DataView(buf);
+ let e=buf.byteLength-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;
+ if(e<0)throw new Error(file.name+' is not a zip file');
+ let n=v.getUint16(e+10,true),p=v.getUint32(e+16,true);
+ while(n--){
+  const method=v.getUint16(p+10,true),csize=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),off=v.getUint32(p+42,true);
+  const name=new TextDecoder().decode(new Uint8Array(buf,p+46,nl));p+=46+nl+xl+cl;
+  const base=name.split('/').pop();if(!base||name.endsWith('/')||base.startsWith('.'))continue;
+  const start=off+30+v.getUint16(off+26,true)+v.getUint16(off+28,true),raw=new Blob([buf.slice(start,start+csize)]);
+  SEED.set(base,method===0?raw:await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob());
+ }
+}
+async function addSeedFiles(files){
+ $('seedMsg').textContent='Reading files…';
+ try{for(const f of files){if(/\.zip$/i.test(f.name))await unzip(f);else SEED.set(f.name,f)}}
+ catch(err){$('seedMsg').textContent=err.message;return}
+ const imgs=[...SEED.keys()].filter(k=>/\.(jpe?g|png)$/i.test(k)).length;
+ $('seedInfo').textContent=`${imgs} images ready${SEED.has('ads.json')?'':' · ads.json not found yet (it is in part 1)'}. Drop more to add them.`;
+ $('seedMsg').textContent='';$('seedGo').disabled=!SEED.has('ads.json');
+}
+$('seedFiles').onchange=e=>addSeedFiles([...e.target.files]);
+$('seedDrop').ondragover=e=>{e.preventDefault()};
+$('seedDrop').ondrop=e=>{e.preventDefault();addSeedFiles([...e.dataTransfer.files])};
+$('seedGo').onclick=async()=>{
+ const go=$('seedGo'),m=t=>$('seedMsg').textContent=t;go.disabled=true;
+ try{
+  const seed=JSON.parse(await SEED.get('ads.json').text()),ids={};
+  for(const c of seed.companies){m('Adding companies… '+c.name);const j=await api('/api/admin/companies',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(c)});ids[c.name]=j.company.id}
+  const have=new Set((await api('/api/admin/data')).ads.map(a=>a.id));
+  let added=0,skipped=0,missing=0,i=0;
+  for(const ad of seed.ads){
+   i++;const id=ad.file.replace(/\.\w+$/,'');
+   if(have.has(id)){skipped++;continue}
+   const blob=SEED.get(ad.file);if(!blob){missing++;continue}
+   m(`Adding ad ${i} of ${seed.ads.length}…`);
+   const bmp=await createImageBitmap(blob),fd=new FormData();
+   fd.append('image',new Blob([blob],{type:/\.png$/i.test(ad.file)?'image/png':'image/jpeg'}),ad.file);
+   fd.append('id',id);fd.append('company_id',ids[ad.company]);fd.append('image_w',bmp.width);fd.append('image_h',bmp.height);bmp.close();
+   fd.append('platforms',[].concat(ad.platforms||ad.platform||'facebook').join(','));
+   for(const k of ['library_id','headline','description','body','cta','link_url','start_date','first_seen','end_date','versions','impressions','notes'])if(ad[k]!=null&&ad[k]!=='')fd.append(k,String(ad[k]));
+   fd.append('is_active',ad.is_active===false?'false':'true');
+   let tries=0;for(;;){try{await api('/api/admin/ads',{method:'POST',body:fd});break}catch(err){if(++tries>=3)throw new Error(`Ad ${id}: ${err.message}. Press Load ads to carry on.`);await new Promise(r=>setTimeout(r,2000))}}
+   added++;
+  }
+  m(`Done. Added ${added}, already there ${skipped}`+(missing?`, ${missing} images missing (drop the other zip parts and press Load ads again)`:'')+'.');
+  load();
+ }catch(err){m(err.message)}
+ go.disabled=false;
+};
 async function load(){DATA=await api('/api/admin/data');companies();rows();buyers().catch(err=>{$('gMsg').textContent=err.message})}
 /* ---------- buyers ---------- */
 async function buyers(){
