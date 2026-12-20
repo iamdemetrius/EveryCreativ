@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>EveryCreativ admin</title>
+<meta name="claude:search" content="Admin page for the EveryCreativ ad library. Paste or drop a screenshot of a static Facebook or Instagram ad, pick or add the company, fill in the ad text and dates, and save it to the library; below, every saved ad can be marked stopped or deleted. Minimal black-and-white form layout.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0c);--ink:light-dark(#111113,#f2f2f3);--mute:light-dark(#6e6e73,#98989f);--line:light-dark(#e2e2e5,#2a2a2e);--soft:light-dark(#f5f5f7,#161618);--green:light-dark(#00875a,#2fd48f);--gsoft:light-dark(#e6f6ef,#0e2a1e);--red:light-dark(#d93025,#ff6b5f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2{margin:0;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:16px;height:64px}
+header a{text-decoration:none;color:inherit;font-weight:600;font-size:18px;display:flex;gap:8px;align-items:center}
+header span{color:var(--mute)}
+header button{margin-left:auto}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+input,select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+textarea{min-height:96px;resize:vertical}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font:inherit;font-weight:500;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.note{font-size:13px;color:var(--mute)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a href="/"><svg viewBox="0 0 22 26" width="20" height="24" aria-hidden="true"><path fill="currentColor" d="M2 0h18a2 2 0 0 1 2 2v24l-3.67-2.2L14.67 26 11 23.8 7.33 26 3.67 23.8 0 26V2a2 2 0 0 1 2-2Z"/><rect x="5" y="6" width="12" height="2" rx="1" fill="var(--bg)"/><rect x="5" y="11" width="12" height="2" rx="1" fill="var(--bg)"/><rect x="5" y="16" width="7" height="2" rx="1" fill="var(--green)"/></svg>EveryCreativ</a><span>Admin</span>
+  <button class="btn ghost" id="signout" type="button" hidden>Sign out</button>
+</div></header>
+
+<style>
+.login{max-width:420px;margin:64px auto;display:grid;gap:14px}
+.login p{margin:0;color:var(--mute)}
+.err{color:var(--red);font-size:14px;min-height:20px}
+</style>
+<form class="login wrap" id="login">
+  <h1>Admin sign in</h1>
+  <p>Enter the <code>ADMIN_TOKEN</code> you set in Netlify's environment variables.</p>
+  <div><label for="tok">Admin token</label><input id="tok" type="password" autocomplete="current-password" required></div>
+  <button class="btn" type="submit">Sign in</button>
+  <div class="err" id="loginErr" role="status"></div>
+</form>
+
+<main id="app" hidden>
+<style>
+.add{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:32px;padding-block:28px 40px;border-bottom:1px solid var(--line)}
+.drop{border:2px dashed var(--line);border-radius:16px;min-height:420px;display:grid;place-items:center;text-align:center;padding:20px;cursor:pointer;position:relative;background:var(--soft)}
+.drop.over{border-color:var(--green)}
+.drop img{max-width:100%;max-height:640px;border-radius:10px;display:block}
+.drop p{margin:6px 0 0;color:var(--mute)}
+.drop strong{font-size:17px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;align-content:start}
+.fields .full{grid-column:1/-1}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.newco{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:14px;border:1px solid var(--line);border-radius:12px}
+.newco .two{grid-column:span 2}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500;font-size:15px;margin:0}
+.check input{width:18px;height:18px;min-height:0;accent-color:var(--green)}
+.plats{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:0 18px}
+.plats legend{font-size:13px;font-weight:600;margin-bottom:2px;padding:0}
+.actions{grid-column:1/-1;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.ok{color:var(--green);font-size:14px}
+@media(max-width:820px){.add{grid-template-columns:minmax(0,1fr)}.drop{min-height:220px}.newco{grid-template-columns:minmax(0,1fr)}.newco .two{grid-column:auto}}
+@media(max-width:520px){.fields{grid-template-columns:minmax(0,1fr)}}
+</style>
+<form class="wrap add" id="adForm" novalidate>
+  <div>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Add screenshot: paste, drop or click to choose">
+      <div id="dropHint"><strong>Paste a screenshot</strong><p>⌘V / Ctrl+V anywhere on this page,<br>drop an image here, or click to choose.</p></div>
+      <img id="preview" alt="Screenshot preview" hidden>
+    </div>
+    <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+    <p class="note" id="imgInfo"></p>
+  </div>
+
+  <div class="fields">
+    <h1 class="full">Add an ad</h1>
+    <div class="full">
+      <label for="company">Company</label>
+      <select id="company"></select>
+    </div>
+    <div class="newco" id="newco" hidden>
+      <div class="two"><label for="cName">Company name</label><input id="cName" autocomplete="off"></div>
+      <div><label for="cCat">Category</label><input id="cCat" list="cats" placeholder="e.g. Sales" autocomplete="off"><datalist id="cats"></datalist></div>
+      <div><label for="cMrr">Verified MRR (optional)</label><input id="cMrr" inputmode="decimal" placeholder="e.g. 24.8k"></div>
+      <div><label for="cGrowth">30-day growth % (optional)</label><input id="cGrowth" inputmode="decimal"></div>
+      <div><label for="cPrice">Price (optional)</label><input id="cPrice" placeholder="$37/mo"></div>
+      <div class="two"><label for="cSite">Website</label><input id="cSite" placeholder="deeplead.me" autocomplete="off"></div>
+      <div><label for="cSrc">MRR source URL</label><input id="cSrc" placeholder="trustmrr.com/…"></div>
+    </div>
+    <fieldset class="full plats" id="platform">
+      <legend>Platforms</legend>
+      <label class="check" for="p-facebook"><input type="checkbox" id="p-facebook" value="facebook" checked> Facebook</label>
+      <label class="check" for="p-instagram"><input type="checkbox" id="p-instagram" value="instagram"> Instagram</label>
+      <label class="check" for="p-audience_network"><input type="checkbox" id="p-audience_network" value="audience_network"> Audience Network</label>
+      <label class="check" for="p-messenger"><input type="checkbox" id="p-messenger" value="messenger"> Messenger</label>
+      <label class="check" for="p-whatsapp"><input type="checkbox" id="p-whatsapp" value="whatsapp"> WhatsApp</label>
+      <label class="check" for="p-threads"><input type="checkbox" id="p-threads" value="threads"> Threads</label>
+    </fieldset>
+    <div><label for="libid">Library ID</label><input id="libid" inputmode="numeric" placeholder="1138935592168775" autocomplete="off"></div>
+    <div><label for="impr">Impressions (if shown)</label><input id="impr" list="imprs" placeholder="e.g. 100-999 or <100"><datalist id="imprs"><option>&lt;100</option><option>100-999</option><option>1K-5K</option><option>5K-10K</option><option>10K-50K</option></datalist></div>
+    <div><label for="versions">Ads using this creative</label><input id="versions" type="number" min="2" step="1" placeholder="e.g. 3 (optional)"></div>
+    <div class="full"><label for="body">Primary text</label><textarea id="body" placeholder="The text above the image"></textarea></div>
+    <div class="full"><label for="headline">Headline</label><input id="headline" placeholder="The bold line under the image, next to the button"></div>
+    <div class="full"><label for="desc">Description</label><input id="desc" placeholder="The small line under the headline (optional)"></div>
+    <div><label for="cta">Button</label><input id="cta" list="ctas" placeholder="Sign up"><datalist id="ctas"><option>Sign up</option><option>Learn more</option><option>Get offer</option><option>Shop now</option><option>Download</option><option>Install now</option><option>See details</option><option>Book now</option><option>Get quote</option></datalist></div>
+    <div><label for="link">Landing page or domain</label><input id="link" placeholder="explee.com"></div>
+    <div><label for="start">Started running (Ad Library)</label><input id="start" type="date"></div>
+    <div><label for="seen">First seen</label><input id="seen" type="date"></div>
+    <div><label for="end">Stopped running (if inactive)</label><input id="end" type="date"></div>
+    <div class="full"><label for="notes">Notes (optional, shown to members)</label><textarea id="notes" style="min-height:64px" placeholder="The angle, the hook, other Library IDs using this creative…"></textarea></div>
+    <label class="check full" for="active"><input type="checkbox" id="active" checked> Still running</label>
+    <div class="actions">
+      <button class="btn" type="submit" id="save">Save ad</button>
+      <span class="err" id="formErr" role="status"></span><span class="ok" id="formOk" role="status"></span>
+    </div>
+  </div>
+</form>
+
+<style>
+.list{padding-block:28px 64px}
+.list .top{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.list input{max-width:280px}
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:10px}
+.row img{width:64px;height:80px;object-fit:cover;object-position:top;border-radius:8px;background:var(--soft)}
+.row b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .sub{font-size:13px;color:var(--mute)}
+.row .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:end}
+.row .acts button{min-height:40px;padding:0 12px;font-size:14px}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--gsoft);color:var(--green)}
+.pill.off{background:var(--soft);color:var(--mute)}
+@media(max-width:560px){.row{grid-template-columns:56px minmax(0,1fr)}.row .acts{grid-column:1/-1;justify-content:start}}
+.edit{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;padding:12px 4px 4px;border-top:1px solid var(--line)}
+.edit .full{grid-column:1/-1}
+.edit textarea{min-height:72px}
+@media(max-width:560px){.edit{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="wrap list">
+  <div class="top"><h2 id="listTitle">Library</h2><div><label for="filter">Search</label><input id="filter" type="search" placeholder="Company, text or Library ID"></div></div>
+  <div class="rows" id="rows"></div>
+</section>
+<section class="wrap list" id="buyersSec">
+  <div class="top"><h2>Buyers <span id="bCount" style="font-weight:400;color:var(--mute)"></span></h2>
+    <form id="grant" style="display:flex;gap:8px;align-items:end;flex-wrap:wrap"><div><label for="gEmail">Give someone access</label><input id="gEmail" type="email" placeholder="name@example.com" required></div>
+      <label style="display:flex;gap:6px;align-items:center;font-size:14px;min-height:44px"><input type="checkbox" id="gSend" checked> Email them their key</label>
+      <button class="btn" type="submit">Grant access</button></form></div>
+  <p id="gMsg" style="color:var(--mute);margin:0 0 10px"></p>
+  <div class="rows" id="buyers"></div>
+</section>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const localDate=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+let token='';try{token=sessionStorage.getItem('ec-admin')||''}catch(e){}
+let DATA={companies:[],ads:[]},image=null; // image: {blob,w,h,url}
+const PLAT={facebook:'Facebook',instagram:'Instagram',audience_network:'Audience Network',messenger:'Messenger',whatsapp:'WhatsApp',threads:'Threads'};
+
+async function api(path,opts={}){
+ const r=await fetch(path,{...opts,headers:{...(opts.headers||{}),authorization:'Bearer '+token}});
+ const j=await r.json().catch(()=>({}));
+ if(r.status===401){signOut();throw new Error('Wrong admin token')}
+ if(!r.ok)throw new Error(j.error||`Request failed (${r.status})`);
+ return j;
+}
+function signOut(){token='';try{sessionStorage.removeItem('ec-admin')}catch(e){}$('app').hidden=true;$('login').hidden=false;$('signout').hidden=true}
+async function load(){DATA=await api('/api/admin/data');companies();rows();buyers().catch(err=>{$('gMsg').textContent=err.message})}
+/* ---------- buyers ---------- */
+async function buyers(){
+ const {buyers:B}=await api('/api/admin/buyers');
+ $('bCount').textContent=`(${B.filter(b=>!b.revoked).length} with access)`;
+ $('buyers').innerHTML=B.length?B.map(b=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${esc(b.email)}</b> <span class="pill${b.revoked?' off':''}">${b.revoked?'No access':'Access'}</span><br><small style="color:var(--mute)">${esc(b.license_key)} · ${esc(b.source)}${b.amount_cents!=null?` · ${(b.amount_cents/100).toFixed(2)} ${esc((b.currency||'').toUpperCase())}`:''} · ${esc(b.created_at.slice(0,10))} · ${b.devices} signed-in ${b.devices===1?'device':'devices'}</small></div>
+  <div class="acts"><button type="button" class="btn ghost" data-revoke="${esc(b.email)}" data-to="${b.revoked?'false':'true'}">${b.revoked?'Restore access':'Remove access'}</button></div></div>`).join(''):'<p style="color:var(--mute)">No buyers yet. They appear here after a Stripe checkout.</p>';
+}
+$('grant').addEventListener('submit',async e=>{e.preventDefault();$('gMsg').textContent='Granting…';
+ try{const j=await api('/api/admin/buyers',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:$('gEmail').value,sendEmail:$('gSend').checked})});
+  $('gMsg').textContent=`${j.email} has access. License key: ${j.license_key}${j.warning?` (email not sent: ${j.warning})`:''}`;$('gEmail').value='';buyers()}
+ catch(err){$('gMsg').textContent=err.message}});
+$('buyers').addEventListener('click',async e=>{const b=e.target.closest('[data-revoke]');if(!b)return;
+ if(b.dataset.to==='true'&&b.textContent!=='Click again to confirm'){b.textContent='Click again to confirm';return}
+ try{await api('/api/admin/buyers/'+encodeURIComponent(b.dataset.revoke),{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({revoked:b.dataset.to==='true'})});buyers()}catch(err){$('gMsg').textContent=err.message}});
+
+
+$('login').addEventListener('submit',async e=>{e.preventDefault();token=$('tok').value.trim();$('loginErr').textContent='';
+ try{await load();try{sessionStorage.setItem('ec-admin',token)}catch(e){}$('login').hidden=true;$('app').hidden=false;$('signout').hidden=false;$('tok').value=''}
+ catch(err){$('loginErr').textContent=err.message}});
+$('signout').onclick=signOut;
+
+/* ---------- company picker ---------- */
+let lastCompany='';
+function companies(){
+ const sel=$('company'),cur=sel.value||lastCompany;
+ sel.innerHTML='<option value="">Choose a company…</option>'+DATA.companies.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')+'<option value="__new">+ New company</option>';
+ sel.value=DATA.companies.some(c=>c.id===cur)?cur:(DATA.companies.length?'':'__new');
+ $('newco').hidden=sel.value!=='__new';
+ $('cats').innerHTML=[...new Set(['AI','Sales','Marketing','Productivity','Design','Finance','Health','Education',...DATA.companies.map(c=>c.category)])].map(c=>`<option>${esc(c)}</option>`).join('');
+}
+$('company').addEventListener('change',e=>{$('newco').hidden=e.target.value!=='__new';if(e.target.value==='__new')$('cName').focus()});
+
+const plats=()=>[...$('platform').querySelectorAll('input:checked')].map(i=>i.value);
+$('libid').addEventListener('input',e=>{const d=e.target.value.replace(/\D/g,'');if(d!==e.target.value)e.target.value=d});
+
+/* ---------- screenshot: paste, drop, pick ---------- */
+async function takeImage(file){
+ if(!file||!/^image\//.test(file.type))return;
+ const url=URL.createObjectURL(file);
+ const img=new Image();img.src=url;await img.decode().catch(()=>{});
+ // Shrink big screenshots to 1200px wide; keep PNG text crisp by saving as high-quality JPEG.
+ const scale=Math.min(1,1200/img.naturalWidth),w=Math.round(img.naturalWidth*scale),h=Math.round(img.naturalHeight*scale);
+ const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(img,0,0,w,h);
+ const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));URL.revokeObjectURL(url);
+ if(image)URL.revokeObjectURL(image.url);
+ image={blob,w,h,url:URL.createObjectURL(blob)};
+ $('preview').src=image.url;$('preview').hidden=false;$('dropHint').hidden=true;
+ $('imgInfo').textContent=`${w}×${h}px · ${Math.round(blob.size/1024)} KB`;
+}
+$('drop').onclick=()=>$('file').click();
+$('drop').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}};
+$('file').onchange=e=>takeImage(e.target.files[0]);
+['dragenter','dragover'].forEach(t=>$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.add('over')}));
+['dragleave','drop'].forEach(t=>$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.remove('over')}));
+$('drop').addEventListener('drop',e=>takeImage(e.dataTransfer.files[0]));
+document.addEventListener('paste',e=>{if($('app').hidden)return;const f=[...(e.clipboardData?.files||[])].find(x=>/^image\//.test(x.type));if(f){e.preventDefault();takeImage(f)}});
+
+/* ---------- save ---------- */
+$('adForm').addEventListener('submit',async e=>{
+ e.preventDefault();$('formErr').textContent='';$('formOk').textContent='';
+ const co=$('company').value;
+ if(!image)return $('formErr').textContent='Add a screenshot first.';
+ if(!co)return $('formErr').textContent='Choose a company.';
+ if(co==='__new'&&!$('cName').value.trim())return $('formErr').textContent='Enter the company name.';
+ if(!plats().length)return $('formErr').textContent='Tick at least one platform.';
+ const fd=new FormData();
+ fd.append('image',image.blob,'ad.jpg');
+ if(co==='__new'){fd.append('company_name',$('cName').value);fd.append('company_category',$('cCat').value);fd.append('company_mrr',$('cMrr').value);fd.append('company_growth',$('cGrowth').value);fd.append('company_price',$('cPrice').value);fd.append('company_website',$('cSite').value);fd.append('company_mrr_source',$('cSrc').value)}
+ else fd.append('company_id',co);
+ const f={platforms:plats().join(','),library_id:$('libid').value,versions:$('versions').value,impressions:$('impr').value,description:$('desc').value,headline:$('headline').value,body:$('body').value,cta:$('cta').value,link_url:$('link').value,start_date:$('start').value,first_seen:$('seen').value,end_date:$('end').value,is_active:$('active').checked?'true':'false',notes:$('notes').value,image_w:image.w,image_h:image.h};
+ Object.entries(f).forEach(([k,v])=>fd.append(k,v));
+ $('save').disabled=true;$('save').textContent='Saving…';
+ try{
+  const {ad}=await api('/api/admin/ads',{method:'POST',body:fd});
+  await load();lastCompany=ad.company;$('company').value=ad.company;$('newco').hidden=true;
+  ['headline','desc','libid','versions','impr','body','cta','link','start','notes','cName','cCat','cMrr','cGrowth','cPrice','cSite','cSrc'].forEach(i=>$(i).value='');$('active').checked=true;
+  URL.revokeObjectURL(image.url);image=null;$('preview').hidden=true;$('dropHint').hidden=false;$('imgInfo').textContent='';
+  $('formOk').textContent='Saved. Paste the next one.';
+ }catch(err){$('formErr').textContent=err.message}
+ finally{$('save').disabled=false;$('save').textContent='Save ad'}
+});
+
+/* ---------- list ---------- */
+let armed=null,editing=null;
+const EF=[['libraryId','library_id','Library ID'],['start','start_date','Started running (YYYY-MM-DD)'],['lastSeen','end_date','Stopped running (YYYY-MM-DD)'],['versions','versions','Ads using this creative'],['impressions','impressions','Impressions (e.g. <100)'],['cta','cta','Button'],['headline','headline','Headline','full'],['description','description','Description','full'],['body','body','Primary text','full','ta'],['notes','notes','Notes','full','ta']];
+const editForm=a=>`<form class="edit" data-edit="${esc(a.id)}">${EF.map(([k,n,l,w,t])=>`<div class="${w||''}"><label for="e-${n}">${l}</label>${t?`<textarea id="e-${n}" name="${n}">${esc(a[k]??'')}</textarea>`:`<input id="e-${n}" name="${n}" value="${esc(a[k]??'')}" autocomplete="off">`}</div>`).join('')}<div class="full" style="display:flex;gap:10px;align-items:center"><button class="btn" type="submit">Save changes</button><span class="err" data-msg></span></div></form>`;
+function rows(){
+ const q=$('filter').value.trim().toLowerCase(),co=Object.fromEntries(DATA.companies.map(c=>[c.id,c]));
+ const L=DATA.ads.filter(a=>!q||((co[a.company]?.name||'')+' '+a.headline+' '+a.body+' '+(a.libraryId||'')).toLowerCase().includes(q));
+ $('listTitle').textContent=`Library · ${DATA.ads.length} ${DATA.ads.length===1?'ad':'ads'}`;
+ $('rows').innerHTML=L.length?L.map(a=>`<div class="row" data-id="${esc(a.id)}"><img src="${esc(a.image)}" alt="" loading="lazy"><div><b>${esc(co[a.company]?.name||a.company)} · ${esc(a.platforms.map(p=>PLAT[p]||p).join(', '))}</b><div class="sub">${esc(a.headline||a.body.slice(0,80)||'No text')}</div><div class="sub"><span class="pill${a.active?'':' off'}">${a.active?'Running':'Stopped'}</span> ${a.libraryId?` · ID ${esc(a.libraryId)}`:''}${a.start?` · started ${esc(a.start)}`:` · first seen ${esc(a.firstSeen)}`}</div></div><div class="acts"><button class="btn ghost" type="button" data-act="edit">${editing===a.id?'Close':'Edit'}</button><button class="btn ghost" type="button" data-act="toggle">${a.active?'Mark stopped':'Mark running'}</button><button class="btn ghost" type="button" data-act="del">${armed===a.id?'Click again to delete':'Delete'}</button></div>${editing===a.id?editForm(a):''}</div>`).join(''):'<p class="note">No ads yet. Paste your first screenshot above.</p>';
+}
+$('filter').addEventListener('input',rows);
+$('rows').addEventListener('submit',async e=>{
+ const f=e.target.closest('form[data-edit]');if(!f)return;e.preventDefault();
+ const id=f.dataset.edit,body=Object.fromEntries(new FormData(f).entries()),btn=f.querySelector('button'),m=f.querySelector('[data-msg]');
+ body.library_id=String(body.library_id||'').replace(/\D/g,'');
+ btn.disabled=true;m.textContent='';
+ try{const {ad}=await api(`/api/admin/ads/${encodeURIComponent(id)}`,{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  const i=DATA.ads.findIndex(x=>x.id===id);DATA.ads[i]=ad;editing=null;rows()}
+ catch(err){m.textContent=err.message;btn.disabled=false}
+});
+$('rows').addEventListener('click',async e=>{
+ const b=e.target.closest('button[data-act]');if(!b)return;const id=b.closest('.row').dataset.id,a=DATA.ads.find(x=>x.id===id);
+ try{
+  if(b.dataset.act==='edit'){editing=editing===id?null:id;rows();return}
+  if(b.dataset.act==='toggle'){b.disabled=true;const {ad}=await api(`/api/admin/ads/${encodeURIComponent(id)}`,{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({is_active:!a.active})});Object.assign(a,ad);rows()}
+  if(b.dataset.act==='del'){if(armed!==id){armed=id;rows();setTimeout(()=>{if(armed===id){armed=null;rows()}},4000);return}
+   armed=null;b.disabled=true;await api(`/api/admin/ads/${encodeURIComponent(id)}`,{method:'DELETE'});DATA.ads=DATA.ads.filter(x=>x.id!==id);rows()}
+ }catch(err){b.textContent=err.message;b.disabled=false}
+});
+
+/* ---------- start ---------- */
+$('seen').value=localDate();
+if(token){load().then(()=>{$('login').hidden=true;$('app').hidden=false;$('signout').hidden=false}).catch(()=>signOut())}
+}
+</script>
+</body>
+</html>
