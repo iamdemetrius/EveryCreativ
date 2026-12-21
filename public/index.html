@@ -36,6 +36,12 @@ h1,h2,.hplan .amt,.hstats b,.hlong .bd b,.prices b{font-family:var(--serif);font
 </style>
 <script>
 document.documentElement.classList.add('js');
+/* Never leave the page blank: if the page script fails or is slow, show everything. */
+window.addEventListener('error',()=>document.documentElement.classList.remove('js'));
+setTimeout(()=>{if(!window.__revealOK)document.documentElement.classList.remove('js')},2500);
+/* Smaller images on the live site (Netlify Image CDN); falls back to the original if resizing fails. */
+window.__SM=/(^|\.)everycreativ\.com$|\.netlify\.app$/.test(location.hostname);
+document.addEventListener('error',e=>{const i=e.target;if(i&&i.tagName==='IMG'&&i.src.includes('/.netlify/images')){try{i.src=new URL(i.src).searchParams.get('url')}catch(_){}}},true);
 window.SITE_CONFIG = {
   /* ===== STRIPE PAYMENT LINKS: swap these six for your LIVE links when you go live ===== */
   stripeLinks: {
@@ -162,7 +168,7 @@ nav .links a:not(.btn):hover{color:var(--ink)}
 .copane h3{font-size:15px;margin-bottom:14px;letter-spacing:0}.copane h3 em{font-style:normal;color:#1877f2;font-weight:600}
 .copane .row{display:flex;gap:12px;overflow-x:auto;scrollbar-width:thin;padding-bottom:6px}
 .copane .row button{flex:none;width:190px;padding:0;border:0;background:none;cursor:pointer;border-radius:12px;overflow:hidden}
-.copane .row img{width:100%;aspect-ratio:9/16;object-fit:cover;object-position:top;display:block;border-radius:12px;background:var(--soft)}
+.copane .row img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:center;display:block;border-radius:12px;background:var(--soft)}
 @media(max-width:860px){.cosplit{grid-template-columns:minmax(0,1fr)}.hstats{grid-template-columns:minmax(0,1fr)}}
 .ev{display:grid;grid-template-columns:330px minmax(0,1fr);gap:40px;margin-top:44px;background:#fff;border:1px solid #e8ebef;border-radius:22px;padding:28px;align-items:center;box-shadow:0 10px 30px -24px rgba(15,23,42,.3)}
 .ev img{width:100%;border-radius:14px;display:block}
@@ -192,7 +198,7 @@ nav .links a:not(.btn):hover{color:var(--ink)}
 footer{border-top:1px solid #eef0f2;padding-block:28px}
 footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:var(--mute);font-size:14px}
 /* scroll fade-in: only hidden once JS is running, so the page still shows without it */
-.js [data-reveal]{opacity:0;transform:translateY(28px);transition:opacity .25s linear,transform .25s linear;will-change:opacity,transform}
+.js [data-reveal]{opacity:0;transform:translateY(28px);transition:opacity .25s linear,transform .25s linear}
 .js [data-reveal].in{opacity:1;transform:none}
 /* soft lavender + blue glows, full width behind hero, pricing and final CTA */
 #home{position:relative}
@@ -216,6 +222,8 @@ h1,h2{font-weight:400}
 .btn{color:#161618;background:#f3f2ef;border:1px solid #f3f2ef;border-radius:14px;text-shadow:none;box-shadow:inset 0 -1px 0 rgba(0,0,0,.12),0 8px 20px -10px rgba(255,255,255,.25)}
 .btn:hover{filter:brightness(1.04)}
 .btn.ghost{color:var(--ink);background:#1d1d20;border:1px solid #333336;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.btn.ghost:hover{background:#26262a;border-color:#44444a;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 8px 18px -10px rgba(0,0,0,.6);filter:none}
+.btn.ghost:active{background:#1a1a1d;box-shadow:inset 0 1px 3px rgba(0,0,0,.4)}
 nav .btn{border-radius:999px}
 .spots{background:#1d1d20;border-color:#2c2c30;color:var(--ink)}
 .spots i{background:#f3f2ef;box-shadow:0 0 0 4px rgba(243,242,239,.12)}
@@ -288,7 +296,7 @@ nav .links a{white-space:nowrap}
 .lk-more b{font-family:var(--serif);font-weight:400;font-size:24px;color:var(--ink)}
 .copane .row .plk,.plk{display:grid;place-items:center;aspect-ratio:9/16;border-radius:12px;border:1px solid #2a2a2d;cursor:pointer;color:#e9e8e4;background:radial-gradient(120% 80% at 20% 0%,hsl(var(--h) 45% 26%) 0%,transparent 60%),#1d1d21}
 .plk svg{width:22px;height:22px;padding:8px;border-radius:999px;background:#0f0f11cc;border:1px solid #ffffff1f;box-sizing:content-box}
-.pv-lock{position:absolute;inset:0;display:grid;place-items:center;background:#0d0d0fb3;backdrop-filter:blur(6px);z-index:3;padding:20px}
+.pv-lock{position:fixed;inset:0;display:grid;place-items:center;background:#0d0d0fb3;backdrop-filter:blur(6px);z-index:50;padding:20px}
 .pv-lock[hidden]{display:none!important}
 .pv-lock-card{max-width:420px;text-align:center;background:#1a1a1d;border:1px solid #2f2f33;border-radius:22px;padding:30px 26px;display:grid;gap:12px;justify-items:center;box-shadow:0 30px 80px -30px #000}
 .pv-lock-card h3{margin:0;font-family:var(--serif);font-weight:400;font-size:28px}
@@ -611,7 +619,17 @@ nav .btn{white-space:nowrap}
  .copane .row button{width:150px}
  dialog{max-width:calc(100vw - 16px)}
 }
+
+.copane .row .shw{position:relative}
+.copane .row .shw .dr{position:absolute;left:0;right:0;bottom:0;padding:28px 12px 10px;text-align:left;font-weight:600;font-size:15px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.75));border-radius:0 0 12px 12px}
+.copane .row .shw .fr{position:absolute;top:8px;left:8px;font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#4ade80;color:#0b0b0c}
+.copane .row .plk.more{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:150px;color:#c9c8c4}
+.copane .row .plk.more b{font-family:var(--serif);font-size:26px;font-weight:500;color:var(--ink)}
+.copane .row .plk.more span{font-size:13px}
 @media(max-width:380px){nav .links a[href="#signin"]{display:none}}
+.btn.ghost:hover{background:#26262a!important;border-color:#44444a!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 8px 18px -10px rgba(0,0,0,.6)!important}
+.btn.ghost:active{box-shadow:inset 0 1px 3px rgba(0,0,0,.4)!important}
+@media(max-width:860px){.gwall{animation:none!important;will-change:auto!important}.gwall img{will-change:auto}}
 @media(max-width:820px){nav .links .hide{display:none!important}}
 </style>
 
@@ -776,6 +794,7 @@ const k=n=>n>=1000?'$'+(n/1000).toFixed(n>=100000?0:1).replace(/\.0$/,'')+'k':'$
 const today=new Date();today.setHours(0,0,0,0);
 const pd=s=>{if(!s)return null;const [y,m,d]=String(s).slice(0,10).split('-').map(Number);return new Date(y,m-1,d)};
 const fdate=d=>d?d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'Unknown';
+const sm=(u,w)=>window.__SM&&u&&u.startsWith('/api/media/')?`/.netlify/images?url=${encodeURIComponent(u)}&w=${w}&q=75`:u;
 const safeUrl=u=>/^(https?:\/\/|\/api\/media\/|\/logos\/|samples\/|i\/|data:image\/)/.test(u||'')?u:null;
 const PLAT={facebook:'Facebook',instagram:'Instagram',audience_network:'Audience Network',messenger:'Messenger',whatsapp:'WhatsApp',threads:'Threads'};
 const platShort=a=>{const p=a.platforms||[];return p.length?PLAT[p[0]]+(p.length>1?` +${p.length-1}`:''):''};
@@ -784,7 +803,7 @@ const st={q:'',co:'all',plat:'all',cat:'all',status:'all',sort:'days',saved:fals
 
 function convert(d){
  const CO=Object.fromEntries(d.companies.map(c=>[c.id,{...c,mrr:c.mrr==null?null:Number(c.mrr),growth:c.growth==null?null:Number(c.growth)}]));
- const ADS=d.ads.filter(a=>CO[a.company]).map(a=>({...a,headline:a.headline||'',body:a.body||'',start:pd(a.start),firstSeen:pd(a.firstSeen),lastSeen:pd(a.lastSeen),image:safeUrl(a.image),link:safeUrl(a.link),platforms:Array.isArray(a.platforms)?a.platforms:String(a.platforms||'').split(',').filter(Boolean),description:a.description||'',libraryId:/^\d+$/.test(a.libraryId||'')?a.libraryId:null,w:+a.w||1080,h:+a.h||1350}));
+ const ADS=d.ads.filter(a=>CO[a.company]).map(a=>({...a,headline:a.headline||'',body:a.body||'',start:pd(a.start),firstSeen:pd(a.firstSeen),lastSeen:pd(a.lastSeen),image:safeUrl(a.image),thumb:sm(safeUrl(a.image),720),mini:sm(safeUrl(a.image),360),link:safeUrl(a.link),platforms:Array.isArray(a.platforms)?a.platforms:String(a.platforms||'').split(',').filter(Boolean),description:a.description||'',libraryId:/^\d+$/.test(a.libraryId||'')?a.libraryId:null,w:+a.w||1080,h:+a.h||1350}));
  const LOCK=(d.locked||[]).filter(a=>CO[a.company]).map(a=>({...a,locked:true,start:pd(a.start),firstSeen:pd(a.firstSeen),lastSeen:pd(a.lastSeen),platforms:Array.isArray(a.platforms)?a.platforms:[],w:+a.w||1080,h:+a.h||1350}));
  return {CO,ADS,LOCK,saved:new Set(d.saved||[])};
 }
@@ -815,20 +834,20 @@ const ICON={
  globe:'<svg viewBox="0 0 24 24" style="width:12px;height:12px;vertical-align:-1px"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>',
  chev:'<svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="m9 6 6 6-6 6"/></svg>'};
 // Very wide images are carousels saved side by side: show them as a sideways-scrolling strip.
-const mediaHtml=a=>`<div class="media${a.w/a.h>2.2?' strip':''}"><img src="${esc(a.image)}" width="${a.w}" height="${a.h}" alt="Ad image" loading="lazy"></div>`;
+const mediaHtml=(a,full)=>`<div class="media${a.w/a.h>2.2?' strip':''}"><img src="${esc(full?a.image:(a.thumb||a.image))}" width="${a.w}" height="${a.h}" alt="Ad image" loading="lazy"></div>`;
 // full=false: compact version on grid cards (text clamped). full=true: the detail view.
 function post(a,c,plat,full){
  if(plat==='instagram'){
   const h=handleOf(c);
   return `<div class="post ig${full?'':' card-size'}"><div class="ph">${avatar(c)}<div class="who"><b>${esc(h)}</b><small>Sponsored</small></div><span class="dots">···</span></div>
-   ${mediaHtml(a)}
+   ${mediaHtml(a,full)}
    ${a.cta?`<div class="igcta" style="background:${hueOf(c.name)}"><span>${esc(a.cta)}</span>${ICON.chev}</div>`:''}
    <div class="acts-ig"><span>${ICON.heart}</span><span>${ICON.comment}</span><span>${ICON.send}</span><i class="sp"></i><span>${ICON.save}</span></div>
    ${a.body?`<div class="cap${full?'':' clamp'}"><b>${esc(h)}</b>${esc(a.body)}</div>`:''}</div>`}
  const bar=a.headline||a.description||a.cta;
  return `<div class="post fb${full?'':' card-size'}"><div class="ph">${avatar(c)}<div class="who"><b>${esc(c.name)}</b><small>Sponsored · ${ICON.globe}</small></div><span class="dots">···</span></div>
   ${a.body?`<div class="tx${full?'':' clamp'}">${esc(a.body)}</div>`:''}
-  ${mediaHtml(a)}
+  ${mediaHtml(a,full)}
   ${bar?`<div class="lb"><div class="t">${domainOf(a)?`<div class="d">${esc(domainOf(a))}</div>`:''}${a.headline?`<div class="h">${esc(a.headline)}</div>`:''}${a.description?`<div class="s">${esc(a.description)}</div>`:''}</div>${a.cta?`<span class="cta">${esc(a.cta)}</span>`:''}</div>`:''}
   <div class="acts-fb"><span>${ICON.like}Like</span><span>${ICON.comment}Comment</span><span>${ICON.share}Share</span></div></div>`}
 
@@ -843,12 +862,13 @@ const card=(a,cm=CO)=>{const c=cm[a.company],d=dRun(a);
 async function loadHome(){
  reveal();
  let stats,demo=false;
- try{const r=await fetch('/api/preview');if(!r.ok)throw 0;const j=await r.json();if(!j.ads.length)throw 0;H=convert(j);stats=j.stats}
+ try{const r=await fetch('/api/preview');if(!r.ok)throw 0;const j=await r.json();if(!j.ads.length)throw 0;H=convert(j);stats=j.stats;H.SHOW=(j.showcase||[]).map(a=>{const u=safeUrl(a.image);return {...a,image:u,mini:sm(u,360),start:pd(a.start),firstSeen:pd(a.firstSeen),lastSeen:pd(a.lastSeen)}}).filter(a=>a.image)}
  catch(e){demo=true;H=convert(await getSample());stats={ads:H.ADS.length,companies:Object.keys(H.CO).length,thisWeek:H.ADS.length};
   // Preview: same split the live site makes on the server (/api/preview): 20 free ads, the rest locked.
   const best={};H.ADS.filter(a=>a.active).forEach(a=>{const b=best[a.company],port=a.h>a.w,since=+(a.start||a.firstSeen||0);if(!b||(port&&!b.port)||(port===b.port&&since<b.since))best[a.company]={a,port,since}});
   const free=Object.values(best).sort((x,y)=>x.since-y.since).slice(0,20).map(x=>x.a),ids=new Set(free.map(a=>a.id));
   H.LOCK=H.ADS.filter(a=>!ids.has(a.id)).map(a=>({company:a.company,platforms:a.platforms,start:a.start,firstSeen:a.firstSeen,lastSeen:a.lastSeen,active:a.active,w:a.w,h:a.h,lowImpressions:a.lowImpressions,locked:true}));
+  {const per={};H.SHOW=H.ADS.filter(a=>!ids.has(a.id)&&a.image&&a.h>=a.w*.95).sort((x,y)=>(y.active-x.active)||(+(x.start||x.firstSeen||0))-(+(y.start||y.firstSeen||0))).filter(a=>(per[a.company]=(per[a.company]||0)+1)<=7).map(a=>({id:a.id,company:a.company,image:a.image,mini:a.mini,w:a.w,h:a.h,start:a.start,firstSeen:a.firstSeen,lastSeen:a.lastSeen,active:a.active}))}
   H.ADS=free}
  const C=window.SITE_CONFIG||{};
  try{const r=await fetch('/api/spots',{cache:'no-store'});const j=r.ok&&(r.headers.get('content-type')||'').includes('json')?await r.json():null;if(j&&Number.isFinite(j.sold))applySold(C,j.sold)}catch(e){}
@@ -884,16 +904,18 @@ async function loadHome(){
  // marquee: one long-running ad per company first, then the rest, duplicated for a seamless loop
  const seen=new Set(),first=[],rest=[];for(const a of tall)(seen.has(a.company)?rest:(seen.add(a.company),first)).push(a);
  const mq=[...first,...rest].slice(0,22);
- const tile=a=>`<button class="tile" data-id="${esc(a.id)}" tabindex="-1"><img src="${esc(a.image)}" alt="" loading="lazy"><div class="cap">${avatar(co(a.company))}<div><b>${esc(co(a.company).name)}</b><span>${dRun(a)} days running</span></div></div></button>`;
+ const tile=a=>`<button class="tile" data-id="${esc(a.id)}" tabindex="-1"><img src="${esc(a.mini||a.image)}" alt="" loading="lazy"><div class="cap">${avatar(co(a.company))}<div><b>${esc(co(a.company).name)}</b><span>${dRun(a)} days running</span></div></div></button>`;
  $('mqTrack').innerHTML=mq.map(tile).join('')+mq.map(tile).join('').replaceAll('<button class="tile"','<button class="tile" aria-hidden="true"');
- { const pool=[...first,...rest].map(a=>a.image); const imgs=[];for(let i=0;i<60&&pool.length;i++)imgs.push(pool[i%pool.length]); $('gWall').innerHTML=imgs.map(u=>`<img src="${esc(u)}" alt="" loading="lazy">`).join('') }
+ { const pool=[...first,...rest].map(a=>a.mini||a.image); const imgs=[],nW=innerWidth<=860?18:60;for(let i=0;i<nW&&pool.length;i++)imgs.push(pool[i%pool.length]); $('gWall').innerHTML=imgs.map(u=>`<img src="${esc(u)}" alt="" loading="lazy">`).join('') }
  // longest running, one per company
  const s2=new Set(),lr=[];for(const a of by.filter(a=>a.w/a.h>=0.5&&a.w/a.h<=1.05)){if(!s2.has(a.company)){s2.add(a.company);lr.push(a)}if(lr.length===5)break}
- $('hLong').innerHTML=lr.map(a=>`<button data-id="${esc(a.id)}"><img src="${esc(a.image)}" alt="${esc(co(a.company).name)} ad" loading="lazy"><div class="bd"><div><b>${dRun(a)} days</b><small>${esc(co(a.company).name)}</small></div>${avatar(co(a.company))}</div></button>`).join('');
+ $('hLong').innerHTML=lr.map(a=>`<button data-id="${esc(a.id)}"><img src="${esc(a.thumb||a.image)}" alt="${esc(co(a.company).name)} ad" loading="lazy"><div class="bd"><div><b>${dRun(a)} days</b><small>${esc(co(a.company).name)}</small></div>${avatar(co(a.company))}</div></button>`).join('');
  // stats + companies
  $('stats').innerHTML=[[n,'static ads tracked'],[stats.companies,'software companies'],[(by[0]?dRun(by[0]):0)+' days','longest-running ad']].map(([b,t])=>`<div><b>${esc(b)}</b><span>${t}</span></div>`).join('');
- const pane=id=>{const ads=H.ADS.filter(a=>a.company===id&&a.image&&a.w/a.h<0.75).sort((a,b)=>dRun(b)-dRun(a)).slice(0,8);
-  $('hPane').innerHTML=`<h3>${esc(co(id).name)} <em>${cnt[id]} ads</em></h3><div class="row">${ads.map(a=>`<button data-id="${esc(a.id)}" aria-label="Open ${esc(co(id).name)} ad"><img src="${esc(a.image)}" alt="" loading="lazy"></button>`).join('')}${Array.from({length:Math.max(0,Math.min(cnt[id]-ads.length,6-ads.length))},()=>`<button class="plk" data-pv-lock style="--h:${hue(id)}" aria-label="Locked ${esc(co(id).name)} ad">${LOCKSVG}</button>`).join('')}${ads.length||cnt[id]?'':'<p class="note">No portrait ads to preview.</p>'}'}</div>`;
+ const pane=id=>{const open=H.ADS.filter(a=>a.company===id&&a.image&&a.w/a.h<=1.05),more=(H.SHOW||[]).filter(a=>a.company===id);
+  const list=[...open.map(a=>({a,free:1})),...more.map(a=>({a,free:0}))].slice(0,8);
+  const rest=Math.max(0,cnt[id]-list.length);
+  $('hPane').innerHTML=`<h3>${esc(co(id).name)} <em>${cnt[id]} ads</em></h3><div class="row">${list.map(({a,free})=>`<button ${free?`data-id="${esc(a.id)}"`:'data-pv-lock'} class="shw" aria-label="${free?'Open':'Locked'} ${esc(co(id).name)} ad"><img src="${esc(a.mini||a.image)}" alt="" loading="lazy"><span class="dr">${dRun(a)} days</span>${free?'<span class="fr">Free</span>':''}</button>`).join('')}${rest?`<button class="plk more" data-pv-lock style="--h:${hue(id)}" aria-label="${rest} more ${esc(co(id).name)} ads">${LOCKSVG}<b>+${rest}</b><span>more</span></button>`:''}${list.length||cnt[id]?'':'<p class="note">No portrait ads to preview.</p>'}</div>`;
   $('hCos').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.co===id))};
  $('hCos').innerHTML=top.slice(0,9).map(id=>`<button type="button" data-co="${esc(id)}" aria-pressed="false">${avatar(co(id))}<b>${esc(co(id).name)}</b><em>${cnt[id]} ads</em></button>`).join('');
  $('hCos').onclick=e=>{const b=e.target.closest('[data-co]');if(b)pane(b.dataset.co)};
@@ -951,7 +973,6 @@ document.addEventListener('click',e=>{
  const l=e.target.closest('[data-pv-lock]');if(l){const C=window.SITE_CONFIG||{},more=(H.LOCK||[]).length;
   $('pLockP').textContent=`Lifetime access unlocks all ${(more+H.ADS.length).toLocaleString('en-US')} ads, with the full copy, start dates and impressions, plus every ad added later.`;
   $('pLockBuy').textContent=`Get lifetime access · $${C.price||45}`;
-  if(l.closest('#hPane')){location.hash='home';$('peek').scrollIntoView({behavior:'smooth'})}
   $('pLock').hidden=false;$('pLockX').focus();return}
  if(e.target.id==='pLockX'||e.target===$('pLock')){$('pLock').hidden=true;return}
  if(e.target.closest('#pLockBuy'))$('pLock').hidden=true;
@@ -971,7 +992,7 @@ function reveal(){
      e.style.opacity=t.toFixed(3);e.style.transform=t>=1?'none':`translateY(${((1-t)*28).toFixed(1)}px)`;
      if(t>.35)e.classList.add('in');else if(t===0)e.classList.remove('in')}};
    const req=()=>{if(!q){q=1;requestAnimationFrame(run)}};addEventListener('scroll',req,{passive:true});addEventListener('resize',req);reveal.run=req}
- reveal.run()
+ reveal.run();window.__revealOK=1
 }
 
 
@@ -1086,7 +1107,7 @@ document.addEventListener('click',e=>{
  const hd=!$('home').hidden&&e.target.closest('#home [data-id]');if(hd){openAd(hd.dataset.id,H.ADS,H.CO);return}
  const cd=e.target.closest('.card');if(cd){$('home').hidden?openAd(cd.dataset.id,ADS,CO):openAd(cd.dataset.id,H.ADS,H.CO);return}
  if(e.target.closest('[data-clear]')){clear();return}
- const co=e.target.closest('[data-co]');if(co){$('dlg').close();Object.assign(st,{co:co.dataset.co,plat:'all',cat:'all',status:'all',q:'',saved:false});page=1;location.hash='library';render();return}
+ const co=!e.target.closest('#hCos')&&e.target.closest('[data-co]');if(co){$('dlg').close();Object.assign(st,{co:co.dataset.co,plat:'all',cat:'all',status:'all',q:'',saved:false});page=1;location.hash='library';render();return}
  if(e.target.id==='saveB'&&cur){toggleSave(e.target);return}
  const pv=e.target.closest('[data-pv]');if(pv&&cur){document.querySelectorAll('[data-pv]').forEach(b=>b.setAttribute('aria-pressed',b===pv));$('pvBox').innerHTML=post(cur,(CO[cur.company]||H.CO[cur.company]),pv.dataset.pv,true);return}
  if(e.target.id==='copyB'&&cur){const b=e.target;try{navigator.clipboard.writeText([cur.body,cur.headline,cur.description].filter(Boolean).join('\n\n')).then(()=>b.textContent='Copied',()=>b.textContent='Copy blocked')}catch(err){b.textContent='Copy blocked'}return}
