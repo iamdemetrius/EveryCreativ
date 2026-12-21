@@ -373,7 +373,7 @@ nav .links a{white-space:nowrap}
      <div class="sbar">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       <input type="search" id="pQ" placeholder="Search companies, hooks and headlines" autocomplete="off" aria-label="Search the preview">
-      <select id="pSort" aria-label="Sort by"><option value="days">Longest running</option><option value="new">Newest</option></select>
+      <select id="pSort" aria-label="Sort by"><option value="top">Top picks</option><option value="days">Longest running</option><option value="new">Newest</option></select>
      </div>
      <div class="chips"><div class="seg" id="pFmt" role="group" aria-label="Platform"></div></div>
      <div class="gscroll" id="pScroll"><div class="grid" id="pGrid"></div></div>
@@ -869,7 +869,7 @@ async function loadHome(){
  catch(e){demo=true;H=convert(await getSample());stats={ads:H.ADS.length,companies:Object.keys(H.CO).length,thisWeek:H.ADS.length};
   // Preview: same split the live site makes on the server (/api/preview): 20 free ads, the rest locked.
   const best={};H.ADS.filter(a=>a.active).forEach(a=>{const b=best[a.company],port=a.h>a.w,since=+(a.start||a.firstSeen||0);if(!b||(port&&!b.port)||(port===b.port&&since<b.since))best[a.company]={a,port,since}});
-  const free=Object.values(best).sort((x,y)=>x.since-y.since).slice(0,20).map(x=>x.a),ids=new Set(free.map(a=>a.id));
+  const PICKS=["zapier-ai-under-control","ahrefs-discoverable-curtain","macro-2701968300274312","notion-find-answers","clickup-1467739508826440","superscale-2075131589865622","coderabbit-last-line-of-defense","weglot-1000170769829578","macro-967780932882112","kittl-1511911400855824","clickup-2334788643942698","kit-1004288092274260","notion-automate-busywork","deeplead-1178616291182869","zapier-remote-500k-saved","hercules-3443961859107093","canny-1775142760249912","jenni-2501073437045781","beehiiv-2292520971678594","viktor-1903841130480095"],byId=Object.fromEntries(H.ADS.map(a=>[a.id,a])),picked=PICKS.map(id=>byId[id]).filter(Boolean);const free=[...picked,...Object.values(best).sort((x,y)=>x.since-y.since).map(x=>x.a).filter(a=>!picked.includes(a))].slice(0,20),ids=new Set(free.map(a=>a.id));
   H.LOCK=H.ADS.filter(a=>!ids.has(a.id)).map(a=>({company:a.company,platforms:a.platforms,start:a.start,firstSeen:a.firstSeen,lastSeen:a.lastSeen,active:a.active,w:a.w,h:a.h,lowImpressions:a.lowImpressions,locked:true}));
   {const per={};H.SHOW=H.ADS.filter(a=>!ids.has(a.id)&&a.image&&a.h>=a.w*.95).sort((x,y)=>(y.active-x.active)||(+(x.start||x.firstSeen||0))-(+(y.start||y.firstSeen||0))).filter(a=>(per[a.company]=(per[a.company]||0)+1)<=7).map(a=>({id:a.id,company:a.company,image:a.image,mini:a.mini,w:a.w,h:a.h,start:a.start,firstSeen:a.firstSeen,lastSeen:a.lastSeen,active:a.active}))}
   H.ADS=free}
@@ -945,7 +945,7 @@ async function loadHome(){
 /* ---------- landing: look inside (20 free ads, the rest locked) ---------- */
 const LOCKSVG='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
 const hue=id=>{let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))%360;return h};
-const PV={q:'',cat:'all',plat:'all',sort:'days',view:'all',shown:60};
+const PV={q:'',cat:'all',plat:'all',sort:'top',view:'all',shown:60};
 const lockCard=(a,cm)=>{const c=cm[a.company];
  return `<button type="button" class="lockc" data-pv-lock style="--h:${hue(a.company)}" aria-label="Locked ${esc(c.name)} ad. Get lifetime access to open it.">
   <div class="lk-art" style="aspect-ratio:${a.w}/${a.h}"><span class="lk-i">${LOCKSVG}Members only</span></div>
@@ -963,7 +963,7 @@ function peek(){
  const ok=a=>{const c=cm[a.company];if(PV.cat!=='all'&&c.category!==PV.cat)return false;if(PV.plat!=='all'&&!a.platforms.includes(PV.plat))return false;
   if(!q)return true;const t=[c.name,c.category,a.headline,a.body,a.description,a.cta].filter(Boolean).join(' ').toLowerCase();return t.includes(q)};
  const by=PV.sort==='new'?(a,b)=>(b.start||b.firstSeen||0)-(a.start||a.firstSeen||0):(a,b)=>dRun(b)-dRun(a);
- const F=H.ADS.filter(ok).sort(by),L=PV.view==='free'?[]:(H.LOCK||[]).filter(ok).sort(by);
+ const F=PV.sort==='top'?H.ADS.filter(ok):H.ADS.filter(ok).sort(by),L=PV.view==='free'?[]:(H.LOCK||[]).filter(ok).sort(by);
  const LS=L.slice(0,Math.max(0,PV.shown-F.length));PV.more=L.length>LS.length;
  $('pCount').textContent=`${(F.length+L.length).toLocaleString('en-US')} ${F.length+L.length===1?'ad':'ads'} · ${F.length} free to open`;
  $('pGrid').innerHTML=(F.length+L.length)?F.map(a=>card(a,cm)).join('')+LS.map(a=>lockCard(a,cm)).join('')+(L.length>LS.length?`<div class="lk-more"><b>+${(L.length-LS.length).toLocaleString('en-US')} more</b><span>Every ad unlocks with lifetime access.</span><a class="btn" href="#home" data-go="pricing">See pricing</a></div>`:''):`<div class="empty">No ads match. <button class="linkish" type="button" data-pv-reset>Clear filters</button></div>`;
