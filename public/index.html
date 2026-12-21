@@ -49,14 +49,14 @@ setTimeout(()=>{if(!window.__revealOK)document.documentElement.classList.remove(
 window.__SM=/(^|\.)everycreativ\.com$|\.netlify\.app$/.test(location.hostname);
 document.addEventListener('error',e=>{const i=e.target;if(i&&i.tagName==='IMG'&&i.src.includes('/.netlify/images')){try{i.src=new URL(i.src).searchParams.get('url')}catch(_){}}},true);
 window.SITE_CONFIG = {
-  /* ===== STRIPE PAYMENT LINKS: swap these six for your LIVE links when you go live ===== */
+  /* ===== STRIPE PAYMENT LINKS: LIVE links (test ones were replaced Dec 21, 2026) ===== */
   stripeLinks: {
-    p45:  "https://buy.stripe.com/test_00wbIU5674fB1fA0Xq67S00",
-    p75:  "https://buy.stripe.com/test_cNifZa7efh2n8I29tW67S01",
-    p95:  "https://buy.stripe.com/test_fZucMY5677rN8I249C67S02",
-    p135: "https://buy.stripe.com/test_5kQ6oA5674fBbUeeOg67S03",
-    p155: "https://buy.stripe.com/test_aFadR26abeUf2jEdKc67S04",
-    p165: "https://buy.stripe.com/test_00w9AMcyzcM71fA7lO67S05"
+    p45:  "https://buy.stripe.com/dRm5kwenb1begD1d5RbjW04",
+    p75:  "https://buy.stripe.com/28E5kwfrf3jm4Uj1n9bjW03",
+    p95:  "https://buy.stripe.com/fZu7sE92RdY0biH3vhbjW02",
+    p135: "https://buy.stripe.com/6oU7sE4MB1be72rc1NbjW01",
+    p155: "https://buy.stripe.com/dRm6oAbaZ3jmeuT5DpbjW00",
+    p165: "https://buy.stripe.com/cNi5kwenbbPSgD13vhbjW05"
   },
   supportEmail: "hello@everycreativ.com",
   /* Price steps. "N spots left", the price and the sold-out steps update by themselves from real Stripe sales
