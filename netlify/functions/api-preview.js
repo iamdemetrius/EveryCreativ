@@ -35,6 +35,19 @@ export default async () => {
     ORDER BY since ASC
     LIMIT ${FREE_ADS - picked.length}`;
   const free = [...picked, ...fill];
+  // "featured": each company's longest-running ad (portrait first), as before the hand-picked list. The home page's
+  // drifting ad wall, scrolling ad row and longest-running cards are built from these.
+  const featured = await sql`
+    SELECT * FROM (
+      SELECT DISTINCT ON (company_id)
+             id, company_id, library_id, platforms, headline, description, versions, impressions, body, cta, link_url,
+             start_date::text AS start_date, first_seen::text AS first_seen, last_seen::text AS last_seen, is_active,
+             image_key, image_w, image_h, notes, COALESCE(start_date, first_seen) AS since
+      FROM ads WHERE is_active = true
+      ORDER BY company_id, (image_h > image_w) DESC, COALESCE(start_date, first_seen) ASC, created_at DESC
+    ) one_per_company
+    ORDER BY since ASC
+    LIMIT ${FREE_ADS}`;
   const freeIds = free.map((a) => a.id);
   const locked = await sql`
     SELECT company_id, platforms, start_date::text AS start_date, first_seen::text AS first_seen,
@@ -55,6 +68,7 @@ export default async () => {
     stats: { ads: stats.ads, companies: stats.companies, thisWeek: stats.this_week, free: free.length },
     companies: companies.map(companyOut),
     ads: free.map(adOut),
+    featured: featured.map(adOut),
     showcase: showcase.map((a) => ({
       id: a.id, company: a.company_id, image: mediaUrl(a.image_key),
       w: a.image_w, h: a.image_h, start: a.start_date, firstSeen: a.first_seen, lastSeen: a.last_seen, active: a.is_active,
