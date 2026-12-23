@@ -4,6 +4,7 @@
 //   GET    /api/admin/data          every company and ad
 //   POST   /api/admin/companies     add or update one company (JSON)
 //   POST   /api/admin/ads           add an ad: multipart form with "image" file + fields (see README)
+//   POST   /api/admin/details       { items: [{ id, types, image_notes }] } set creative types and image notes on up to 200 ads
 //   PATCH  /api/admin/ads/:id       update fields, e.g. { "is_active": false } when an ad stops
 //   DELETE /api/admin/ads/:id       delete an ad and its screenshot
 //   GET    /api/admin/buyers        everyone who bought, newest first
@@ -15,7 +16,7 @@ import { sql, json, requireAdmin, adOut, companyOut, siteUrl } from '../../lib/s
 import { grantAccess } from '../../lib/buyers.js';
 import { normEmail, isEmail } from '../../lib/auth.js';
 import { sendReceipt } from '../../lib/mail.js';
-import { cleanCompany, cleanAd, slug, IMAGE_TYPES, MAX_IMAGE_BYTES } from '../../lib/validate.js';
+import { cleanCompany, cleanAd, cleanTypes, cleanImageNotes, slug, IMAGE_TYPES, MAX_IMAGE_BYTES } from '../../lib/validate.js';
 
 export const config = { path: ['/api/admin/:resource', '/api/admin/:resource/:id'] };
 
@@ -37,7 +38,7 @@ async function upsertCompany(c) {
 
 const selectAd = (id) => sql`
   SELECT id, company_id, library_id, platforms, headline, description, versions, impressions, body, cta, link_url, start_date::text AS start_date,
-         first_seen::text AS first_seen, last_seen::text AS last_seen, is_active, image_key, image_w, image_h, notes
+         first_seen::text AS first_seen, last_seen::text AS last_seen, is_active, image_key, image_w, image_h, notes, types, image_notes
   FROM ads WHERE id = ${id}`;
 
 export default async (req, context) => {
@@ -50,7 +51,7 @@ export default async (req, context) => {
     const [companies, ads] = await Promise.all([
       sql`SELECT * FROM companies ORDER BY name`,
       sql`SELECT id, company_id, library_id, platforms, headline, description, versions, impressions, body, cta, link_url, start_date::text AS start_date,
-                 first_seen::text AS first_seen, last_seen::text AS last_seen, is_active, image_key, image_w, image_h, notes
+                 first_seen::text AS first_seen, last_seen::text AS last_seen, is_active, image_key, image_w, image_h, notes, types, image_notes
           FROM ads ORDER BY created_at DESC`,
     ]);
     return json({ companies: companies.map(companyOut), ads: ads.map(adOut) });
@@ -92,11 +93,11 @@ export default async (req, context) => {
     try {
       await sql`
         INSERT INTO ads (id, company_id, library_id, platforms, headline, description, versions, impressions, body, cta, link_url,
-                         start_date, first_seen, last_seen, is_active, image_key, image_w, image_h, notes)
+                         start_date, first_seen, last_seen, is_active, image_key, image_w, image_h, notes, types, image_notes)
         VALUES (${adId}, ${companyId}, ${a.library_id}, ${a.platforms}, ${a.headline}, ${a.description}, ${a.versions}, ${a.impressions},
                 ${a.body}, ${a.cta}, ${a.link_url}, ${a.start_date},
                 COALESCE(${a.first_seen}::date, CURRENT_DATE), COALESCE(${a.end_date}::date, ${a.first_seen}::date, CURRENT_DATE),
-                ${a.is_active}, ${key}, ${a.image_w}, ${a.image_h}, ${a.notes})`;
+                ${a.is_active}, ${key}, ${a.image_w}, ${a.image_h}, ${a.notes}, ${a.types}, ${a.image_notes})`;
     } catch (err) {
       await getStore('ad-media').delete(key);
       const dup = /duplicate key/i.test(String(err.message));
@@ -105,6 +106,17 @@ export default async (req, context) => {
     }
     const [row] = await selectAd(adId);
     return json({ ad: adOut(row) }, 201);
+  }
+
+  if (resource === 'details' && method === 'POST') {
+    const body = await req.json().catch(() => ({}));
+    const items = (Array.isArray(body.items) ? body.items : []).slice(0, 200)
+      .map((i) => ({ id: String(i?.id || ''), types: cleanTypes(i?.types), image_notes: cleanImageNotes(i?.image_notes) }));
+    const rows = await sql`
+      UPDATE ads SET types = d.types, image_notes = d.image_notes
+      FROM jsonb_to_recordset(${JSON.stringify(items)}::text::jsonb) AS d(id text, types text, image_notes text)
+      WHERE ads.id = d.id RETURNING ads.id`;
+    return json({ updated: rows.length });
   }
 
   if (resource === 'ads' && id && method === 'PATCH') {
@@ -116,6 +128,7 @@ export default async (req, context) => {
       ...merged, link_url: merged.link_url ?? merged.link, start_date: merged.start_date ?? merged.start,
       first_seen: merged.first_seen ?? merged.firstSeen, end_date: merged.end_date ?? (body.end_date === undefined ? null : body.end_date), is_active: merged.is_active ?? merged.active,
       library_id: merged.library_id ?? merged.libraryId, image_w: cur.image_w, image_h: cur.image_h,
+      image_notes: body.image_notes ?? cur.image_notes,
     });
     if (error) return json({ error }, 400);
     const companyId = body.company_id ? slug(body.company_id) : cur.company_id;
@@ -124,7 +137,7 @@ export default async (req, context) => {
         headline = ${a.headline}, description = ${a.description}, versions = ${a.versions}, impressions = ${a.impressions}, body = ${a.body},
         cta = ${a.cta}, link_url = ${a.link_url}, start_date = ${a.start_date},
         first_seen = COALESCE(${a.first_seen}::date, first_seen), is_active = ${a.is_active},
-        last_seen = CASE WHEN ${a.is_active} THEN CURRENT_DATE ELSE COALESCE(${a.end_date}::date, last_seen) END, notes = ${a.notes}
+        last_seen = CASE WHEN ${a.is_active} THEN CURRENT_DATE ELSE COALESCE(${a.end_date}::date, last_seen) END, notes = ${a.notes}, types = ${a.types}, image_notes = ${a.image_notes}
       WHERE id = ${id}`;
     const [row] = await selectAd(id);
     return json({ ad: adOut(row) });

@@ -10,7 +10,7 @@ export default async (req) => {
   const [companies, ads, saved] = await Promise.all([
     sql`SELECT * FROM companies ORDER BY name`,
     sql`SELECT id, company_id, library_id, platforms, headline, description, versions, impressions, body, cta, link_url, start_date::text AS start_date,
-               first_seen::text AS first_seen, last_seen::text AS last_seen, is_active, image_key, image_w, image_h, notes
+               first_seen::text AS first_seen, last_seen::text AS last_seen, is_active, image_key, image_w, image_h, notes, types, image_notes
         FROM ads ORDER BY created_at DESC`,
     sql`SELECT ad_id FROM saved_ads WHERE user_id = ${user.id}`,
   ]);

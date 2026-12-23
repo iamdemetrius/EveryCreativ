@@ -20,7 +20,7 @@ export default async () => {
   const pickedRows = await sql`
     SELECT id, company_id, library_id, platforms, headline, description, versions, impressions, body, cta, link_url,
            start_date::text AS start_date, first_seen::text AS first_seen, last_seen::text AS last_seen, is_active,
-           image_key, image_w, image_h, notes
+           image_key, image_w, image_h, notes, types
     FROM ads WHERE id = ANY(${FREE_PICKS})`;
   const picked = FREE_PICKS.map((id) => pickedRows.find((a) => a.id === id)).filter(Boolean);
   const fill = picked.length >= FREE_ADS ? [] : await sql`
@@ -28,7 +28,7 @@ export default async () => {
       SELECT DISTINCT ON (company_id)
              id, company_id, library_id, platforms, headline, description, versions, impressions, body, cta, link_url,
              start_date::text AS start_date, first_seen::text AS first_seen, last_seen::text AS last_seen, is_active,
-             image_key, image_w, image_h, notes, COALESCE(start_date, first_seen) AS since
+             image_key, image_w, image_h, notes, types, COALESCE(start_date, first_seen) AS since
       FROM ads WHERE is_active = true AND NOT (id = ANY(${picked.map((a) => a.id)}))
       ORDER BY company_id, (image_h > image_w) DESC, COALESCE(start_date, first_seen) ASC, created_at DESC
     ) one_per_company
@@ -42,7 +42,7 @@ export default async () => {
       SELECT DISTINCT ON (company_id)
              id, company_id, library_id, platforms, headline, description, versions, impressions, body, cta, link_url,
              start_date::text AS start_date, first_seen::text AS first_seen, last_seen::text AS last_seen, is_active,
-             image_key, image_w, image_h, notes, COALESCE(start_date, first_seen) AS since
+             image_key, image_w, image_h, notes, types, COALESCE(start_date, first_seen) AS since
       FROM ads WHERE is_active = true
       ORDER BY company_id, (image_h > image_w) DESC, COALESCE(start_date, first_seen) ASC, created_at DESC
     ) one_per_company
@@ -51,13 +51,13 @@ export default async () => {
   const freeIds = free.map((a) => a.id);
   const locked = await sql`
     SELECT company_id, platforms, start_date::text AS start_date, first_seen::text AS first_seen,
-           last_seen::text AS last_seen, is_active, image_w, image_h, impressions
+           last_seen::text AS last_seen, is_active, image_w, image_h, impressions, types
     FROM ads WHERE NOT (id = ANY(${freeIds}))
     ORDER BY COALESCE(start_date, first_seen) ASC`;
   // "showcase": a few more images per company (picture only: no copy, no Library ID) for the company browser.
   const showcase = await sql`
     SELECT id, company_id, image_key, image_w, image_h, start_date::text AS start_date, first_seen::text AS first_seen,
-           last_seen::text AS last_seen, is_active
+           last_seen::text AS last_seen, is_active, types
     FROM (
       SELECT a.*, row_number() OVER (PARTITION BY company_id
                ORDER BY is_active DESC, COALESCE(start_date, first_seen) ASC, created_at DESC) AS n
@@ -71,7 +71,7 @@ export default async () => {
     featured: featured.map(adOut),
     showcase: showcase.map((a) => ({
       id: a.id, company: a.company_id, image: mediaUrl(a.image_key),
-      w: a.image_w, h: a.image_h, start: a.start_date, firstSeen: a.first_seen, lastSeen: a.last_seen, active: a.is_active,
+      w: a.image_w, h: a.image_h, start: a.start_date, firstSeen: a.first_seen, lastSeen: a.last_seen, active: a.is_active, types: (a.types || '').split(',').filter(Boolean),
     })),
     locked: locked.map((a) => ({
       company: a.company_id,
@@ -79,6 +79,7 @@ export default async () => {
       start: a.start_date, firstSeen: a.first_seen, lastSeen: a.last_seen,
       active: a.is_active, w: a.image_w, h: a.image_h,
       lowImpressions: /^(<|low)/i.test(a.impressions || ''),
+      types: (a.types || '').split(',').filter(Boolean),
     })),
   }, 200, { 'cache-control': 'public, max-age=300' });
 };

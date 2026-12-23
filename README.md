@@ -15,7 +15,7 @@ Everything runs on Netlify: the site, the database and image storage. Buyers sig
 | `netlify/functions/` | The API (library, home preview, saved ads, images, admin) | No |
 | `netlify/database/migrations/` | Database tables | No |
 | `lib/` | Shared server code and input checks | No |
-| `seed/` | Your 784 ads (images + text in `ads.json`) and the script that uploads them | No |
+| `seed/` | Your 900 ads (images + text in `ads.json`) and the script that uploads them | No |
 
 ## Set up (about 20 minutes)
 
@@ -35,7 +35,7 @@ Everything runs on Netlify: the site, the database and image storage. Buyers sig
 
    Make a random string with `openssl rand -hex 32`.
 4. **Connect Stripe** (see *Payments and sign-in* below).
-5. **Load your 784 ads** from your computer, inside the project folder:
+5. **Load your 900 ads** from your computer, inside the project folder:
    ```bash
    npm install
    SITE_URL=https://YOUR-SITE.netlify.app ADMIN_TOKEN=your-token npm run seed

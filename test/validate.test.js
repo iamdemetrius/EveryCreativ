@@ -47,3 +47,11 @@ test('ad: multiple platforms, library id, versions', () => {
   assert.equal(w.library_id, null);
   assert.equal(w.versions, null);
 });
+
+test('creative types keep only known values, in a fixed order', async () => {
+  const { cleanTypes, cleanAd } = await import('../lib/validate.js');
+  assert.equal(cleanTypes('chart, Comparison,nope'), 'comparison,chart');
+  assert.equal(cleanTypes(['photo', 'photo']), 'photo');
+  assert.equal(cleanTypes(undefined), '');
+  assert.equal(cleanAd({ platforms: 'facebook' }).value.types, '');
+});

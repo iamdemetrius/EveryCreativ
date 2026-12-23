@@ -148,11 +148,11 @@ textarea{min-height:96px;resize:vertical}
 </style>
 <section class="wrap list" id="seedSec">
   <div class="top"><h2>Load your ads</h2></div>
-  <p style="color:var(--mute);margin:0 0 12px">Drop all five <b>everycreativ-seed-part</b> zip files here (or click to choose them), then press <b>Load ads</b>. Keep this tab open until it says Done. If it stops, press Load ads again: ads already added are skipped.</p>
+  <p style="color:var(--mute);margin:0 0 12px">Drop the <b>everycreativ</b> ads zip here (or click to choose it), then press <b>Load ads</b>. Keep this tab open until it says Done. If it stops, press Load ads again: ads already added are never added twice.</p>
   <label id="seedDrop" style="display:block;border:1.5px dashed var(--line,#444);border-radius:12px;padding:28px;text-align:center;cursor:pointer">
-    <input id="seedFiles" type="file" multiple accept=".zip,.json,.jpg,.jpeg,.png" hidden>
-    <span id="seedInfo">Drop the seed zip files here</span></label>
-  <div style="display:flex;gap:12px;align-items:center;margin-top:12px"><button class="btn" id="seedGo" type="button" disabled>Load ads</button><span id="seedMsg" style="color:var(--mute)"></span></div>
+    <input id="seedFiles" type="file" multiple accept=".zip,.json,.jpg,.jpeg,.png" hidden><input id="seedDir" type="file" webkitdirectory multiple hidden>
+    <span id="seedInfo">Drop the ads zip (or the folder it unzipped into) here</span></label>
+  <div style="display:flex;gap:12px;align-items:center;margin-top:12px"><button class="btn" id="seedGo" type="button" disabled>Load ads</button><button class="btn ghost" id="seedFolderBtn" type="button">Choose a folder</button><span id="seedMsg" style="color:var(--mute)"></span></div>
 </section>
 <section class="wrap list">
   <div class="top"><h2 id="listTitle">Library</h2><div><label for="filter">Search</label><input id="filter" type="search" placeholder="Company, text or Library ID"></div></div>
@@ -202,22 +202,30 @@ async function unzip(file){
  }
 }
 async function addSeedFiles(files){
- $('seedMsg').textContent='Reading files…';
+ $('seedMsg').textContent='Reading files…';if(!files.length){$('seedInfo').textContent='No files found. Try Choose a folder.';return}
  try{for(const f of files){if(/\.zip$/i.test(f.name))await unzip(f);else SEED.set(f.name,f)}}
  catch(err){$('seedMsg').textContent=err.message;return}
  const imgs=[...SEED.keys()].filter(k=>/\.(jpe?g|png)$/i.test(k)).length;
- $('seedInfo').textContent=`${imgs} images ready${SEED.has('ads.json')?'':' · ads.json not found yet (it is in part 1)'}. Drop more to add them.`;
- $('seedMsg').textContent='';$('seedGo').disabled=!SEED.has('ads.json');
+ $('seedInfo').textContent=`${imgs} images ready${SEED.has('ads.json')?'':' · ads.json not found yet'}. Drop more to add them.`;
+ $('seedMsg').textContent=imgs?'':'No ad images found in what you dropped.';$('seedGo').disabled=!SEED.has('ads.json');
 }
-$('seedFiles').onchange=e=>addSeedFiles([...e.target.files]);
+$('seedFiles').onchange=e=>addSeedFiles([...e.target.files]);$('seedDir').onchange=e=>addSeedFiles([...e.target.files]);$('seedFolderBtn').onclick=()=>$('seedDir').click();
 $('seedDrop').ondragover=e=>{e.preventDefault()};
-$('seedDrop').ondrop=e=>{e.preventDefault();addSeedFiles([...e.dataTransfer.files])};
+// Folders too (Safari unzips downloads by itself, so the parts may arrive as folders).
+const walk=entry=>new Promise(res=>{
+ if(entry.isFile)return entry.file(f=>res([f]),()=>res([]));
+ const r=entry.createReader(),all=[];const next=()=>r.readEntries(async ents=>{if(!ents.length)return res((await Promise.all(all.map(walk))).flat());all.push(...ents);next()},()=>res([]));next()});
+$('seedDrop').ondrop=async e=>{e.preventDefault();$('seedInfo').textContent='Reading files…';
+ const ents=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
+ addSeedFiles(ents.length?(await Promise.all(ents.map(walk))).flat():[...e.dataTransfer.files])};
 $('seedGo').onclick=async()=>{
  const go=$('seedGo'),m=t=>$('seedMsg').textContent=t;go.disabled=true;
  try{
   const seed=JSON.parse(await SEED.get('ads.json').text()),ids={};
   for(const c of seed.companies){m('Adding companies… '+c.name);const j=await api('/api/admin/companies',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(c)});ids[c.name]=j.company.id}
   const have=new Set((await api('/api/admin/data')).ads.map(a=>a.id));
+  const det=seed.ads.map(a=>({id:a.file.replace(/\.\w+$/,''),types:a.types||[],image_notes:a.image_notes||''})).filter(d=>have.has(d.id)&&(d.types.length||d.image_notes));let upd=0;
+  for(let k=0;k<det.length;k+=100){m(`Updating ads you already have… ${Math.min(k+100,det.length)} of ${det.length}`);upd+=(await api('/api/admin/details',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({items:det.slice(k,k+100)})})).updated}
   let added=0,skipped=0,missing=0,i=0;
   for(const ad of seed.ads){
    i++;const id=ad.file.replace(/\.\w+$/,'');
@@ -228,12 +236,12 @@ $('seedGo').onclick=async()=>{
    fd.append('image',new Blob([blob],{type:/\.png$/i.test(ad.file)?'image/png':'image/jpeg'}),ad.file);
    fd.append('id',id);fd.append('company_id',ids[ad.company]);fd.append('image_w',bmp.width);fd.append('image_h',bmp.height);bmp.close();
    fd.append('platforms',[].concat(ad.platforms||ad.platform||'facebook').join(','));
-   for(const k of ['library_id','headline','description','body','cta','link_url','start_date','first_seen','end_date','versions','impressions','notes'])if(ad[k]!=null&&ad[k]!=='')fd.append(k,String(ad[k]));
+   for(const k of ['library_id','headline','description','body','cta','link_url','start_date','first_seen','end_date','versions','impressions','notes','types','image_notes'])if(ad[k]!=null&&ad[k]!=='')fd.append(k,String(ad[k]));
    fd.append('is_active',ad.is_active===false?'false':'true');
    let tries=0;for(;;){try{await api('/api/admin/ads',{method:'POST',body:fd});break}catch(err){if(++tries>=3)throw new Error(`Ad ${id}: ${err.message}. Press Load ads to carry on.`);await new Promise(r=>setTimeout(r,2000))}}
    added++;
   }
-  m(`Done. Added ${added}, already there ${skipped}`+(missing?`, ${missing} images missing (drop the other zip parts and press Load ads again)`:'')+'.');
+  m(`Done. Added ${added}, already there ${skipped}${upd?` (${upd} updated)`:''}`+(missing?`, ${missing} images missing (drop the other zip parts and press Load ads again)`:'')+'.');
   load();
  }catch(err){m(err.message)}
  go.disabled=false;

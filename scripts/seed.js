@@ -28,6 +28,10 @@ for (const c of seed.companies) {
   console.log('company', company.id);
 }
 const existing = new Set((await call('/api/admin/data')).ads.map((a) => a.id));
+const details = seed.ads.map((a) => ({ id: a.file.replace(/\.\w+$/, ''), types: a.types || [], image_notes: a.image_notes || '' })).filter((d) => existing.has(d.id));
+for (let i = 0; i < details.length; i += 100) {
+  await call('/api/admin/details', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items: details.slice(i, i + 100) }) });
+}
 for (const ad of seed.ads) {
   const id = ad.file.replace(/\.\w+$/, '');
   if (existing.has(id)) { console.log('skip (already there)', id); continue; }
@@ -40,7 +44,7 @@ for (const ad of seed.ads) {
   fd.append('image_w', String(width));
   fd.append('image_h', String(height));
   fd.append('platforms', [].concat(ad.platforms || ad.platform || 'facebook').join(','));
-  for (const k of ['library_id', 'headline', 'description', 'body', 'cta', 'link_url', 'start_date', 'first_seen', 'end_date', 'versions', 'impressions', 'notes']) {
+  for (const k of ['library_id', 'headline', 'description', 'body', 'cta', 'link_url', 'start_date', 'first_seen', 'end_date', 'versions', 'impressions', 'notes', 'types', 'image_notes']) {
     if (ad[k] !== undefined && ad[k] !== null && ad[k] !== '') fd.append(k, String(ad[k]));
   }
   fd.append('is_active', ad.is_active === false ? 'false' : 'true');
